@@ -333,3 +333,7 @@ equivalence.
 
 Apache 2.0, inherited from the base model. The weights are Prism ML's; this
 repository only redistributes them.
+
+## Bonsai 2.5 GGUF additions
+
+Four newer GGUF layouts (PTQ1_0, PTQ1_0 with MTP, PQ2_0 and Q2_0) are documented in [BONSAI-2.5-GGUF.md](BONSAI-2.5-GGUF.md), with separate release tags and verified reconstruction. Existing launchers remain for Bonsai 2.
