@@ -84,7 +84,8 @@ existing = subprocess.run(['gh','release','view',tag], capture_output=True)
 if existing.returncode:
     notes = f"Official {entry['name']} mirrored byte-for-byte. Download all numbered parts, manifest.json and reconstruct.py, then run python3 reconstruct.py. SHA256: {entry['sha256']}. Source revision: {catalog['revision']}. See DEPLOYMENT.md. File size is not runtime memory."
     gh('release','create',tag,'--draft','--title',f'Bonsai 2.5 27B {variant} GGUF','--notes',notes)
-published = json.loads(gh('api', f"repos/{os.environ['GH_REPO']}/releases/tags/{tag}"))
+releases = json.loads(gh('api', f"repos/{os.environ['GH_REPO']}/releases?per_page=100"))
+published = next(r for r in releases if r['tag_name'] == tag)
 known = {a['name']: a for a in published['assets']}
 for path in sorted(out.iterdir()):
     h = hashlib.sha256()
