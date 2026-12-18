@@ -1,6 +1,11 @@
 name: Mirror Bonsai 2.5 GGUF weights
 on:
   workflow_dispatch:
+    inputs:
+      variants:
+        description: JSON array of variants to mirror
+        default: '["PTQ1_0", "PTQ1_0-mtp", "PQ2_0", "Q2_0"]'
+        required: true
 permissions:
   contents: write
 concurrency:
@@ -13,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [PTQ1_0, PTQ1_0-mtp, PQ2_0, Q2_0]
+        variant: ${{ fromJSON(inputs.variants) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

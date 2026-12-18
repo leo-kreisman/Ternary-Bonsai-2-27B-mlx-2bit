@@ -79,18 +79,28 @@ for name in ['README.md','LICENSE','NOTICE.txt']:
         r.raise_for_status()
         (out/('UPSTREAM-'+name)).write_bytes(r.content)
 def gh(*args):
-    return subprocess.check_output(['gh', *args], text=True)
+    return subprocess.check_output(['gh', *args], text=True, timeout=240)
 existing = subprocess.run(['gh','release','view',tag], capture_output=True)
 if existing.returncode:
     notes = f"Official {entry['name']} mirrored byte-for-byte. Download all numbered parts, manifest.json and reconstruct.py, then run python3 reconstruct.py. SHA256: {entry['sha256']}. Source revision: {catalog['revision']}. See DEPLOYMENT.md. File size is not runtime memory."
     gh('release','create',tag,'--draft','--title',f'Bonsai 2.5 27B {variant} GGUF','--notes',notes)
+published = json.loads(gh('api', f"repos/{os.environ['GH_REPO']}/releases/tags/{tag}"))
+known = {a['name']: a for a in published['assets']}
 for path in sorted(out.iterdir()):
+    h = hashlib.sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(8*1024*1024), b''):
+            h.update(block)
+    previous = known.get(path.name, {})
+    if previous.get('size') == path.stat().st_size and previous.get('digest') == 'sha256:'+h.hexdigest():
+        print('Already verified remotely', path.name, flush=True)
+        continue
     for attempt in range(3):
         try:
             gh('release','upload',tag,str(path),'--clobber')
             print('Uploaded',path.name,flush=True)
             break
-        except subprocess.CalledProcessError:
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             if attempt == 2:
                 raise
             time.sleep(10)
